@@ -2,7 +2,7 @@
 !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
 
 title  Notification Service - диаграма компонента
-'Notification Service
+
 Container_Boundary(notificationService, "Notification Service") {
     Component(notificationController, "NotificationController", "Управление настройками уведомлений")
     Component(senderEngine, "SenderEngine", "Отправка уведомлений (email/SMS/push)")
