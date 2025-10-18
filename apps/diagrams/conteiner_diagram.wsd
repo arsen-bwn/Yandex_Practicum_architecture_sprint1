@@ -1,0 +1,61 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Диаграма контейнеров С4 для Smart Home
+
+Person(user, "User", "Пользователь, который самостоятельно обслуживает себя через SaaS: выбирает модули, подключает устройства, настраивает сценарии, просматривает телеметрию")
+
+System_Ext(partnerDevices, "Partner IoT Devices", "Устройства сторонних компаний, могут работать по MQTT, Zigbee")
+    ContainerDb(observerS3, "Observer S3 storage", "Хранение записей видеонаблюдения", "S3")
+
+System_Boundary(saas, "Умный дом SaaS платформа") {
+    Container(webApp, "Web/Mobile Application", "Фронтенд для обслуживания пользователя настройка, управление, наблюдение", "React/Angular/Android/iOS")
+
+    Container(apiGateway, "API Gateway", "Центральный узлел для обработки запросов пользователей и внешних систем", "Nginx")
+
+    Container(userService, "User Management Service", "Управляет пользовательскими данными, авторизация", "Microservice")
+
+    Container(deviceService, "Device Management Service", "Добавление и конфигурирование устройств/модулей", "Microservice")
+
+    Container(telemetryService, "Telemetry Service", "Собирает, хранит и предоставляет данные телеметрии", "Microservice")
+
+    Container(controlService, "Control Service", "Отправляет команды на устройства (вкл/выкл, регулировка, смена сценария)", "Microservice")
+
+    Container(scenarioService, "Scenario Service", "Автоматизация предустановлеными пользовательскими сценариями", "Microservice")
+
+    Container(observationService, "Observation Service", "Сервис видеонаблюдения", "Microservice")
+
+    ContainerDb(userDb, "User Database", "Хранение данных пользователя, ключей авторизации", "PostgreSQL")
+
+    ContainerDb(deviceDb, "Device Database", "Хранение метаданных устройств и конфигурации", "PostgreSQL")
+
+    ContainerDb(telemetryDb, "Telemetry Database", "Хранение данных/состояния  устройств", "PostgreSQL")
+ Container(notificationService, "Notification Service", "Уведомление пользователей по каналам связи", "Microservice")
+    ContainerQueue(messageBroker, "Message Broker", "Асинхронный брокер сообщений между сервисами/Шина данных", "Kafka/RabbitMQ Broker")
+}
+
+Rel(user, webApp, "Пользовательский интерфейс", "HTTPS")
+Rel(webApp, apiGateway, "Отправка запросов", "HTTPS/REST")
+Rel(apiGateway, userService, "Авторизация/профиль", "Internal HTTP/gRPC")
+Rel(apiGateway, deviceService, "Управление устройствами", "Internal")
+Rel(apiGateway, telemetryService, "Запросы мониторинга", "Internal")
+Rel(apiGateway, controlService, "Команды управления", "Internal")
+Rel(apiGateway, scenarioService, "Конфигурация сценариев", "Internal")
+Rel(apiGateway, observationService, "Потоковый обмен", "Internal")
+
+Rel(userService, userDb, "Reads/Writes", "")
+Rel(deviceService, deviceDb, "Reads/Writes", "")
+Rel(telemetryService, telemetryDb, "Reads/Writes", "")
+
+Rel(controlService, messageBroker, "Отправка команд на устройства", "Pub/Sub")
+Rel(telemetryService, messageBroker, "Подписка на события по данным телеметрии", "Pub/Sub")
+Rel(scenarioService, messageBroker, "События сценариев", "Pub/Sub")
+Rel(observationService, messageBroker, "Handles streams", "Pub/Sub")
+Rel(observationService, observerS3, "Хранение записей/ доступ/чтение записей", "")
+
+Rel(notificationService, messageBroker, "Подписка на события", "Pub/Sub")
+Rel(notificationService, user, "Отправка email/SMS/call", "SMTP/Twilio/VoIP")
+
+Rel(partnerDevices, apiGateway, "Отправка телеметрии/ подписка на команды", "MQTT/Standard Protocols over Internet")
+
+@enduml

@@ -1,0 +1,28 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Control Service — диаграмма компонента
+
+
+Container_Ext(apiGateway, "API Gateway", "Маршрутизация пользовательских запросов", "REST / gRPC")
+System_Ext(partnerDevices, "Partner IoT Devices", "Физические устройства", "MQTT / HTTPS")
+ContainerQueue(messageBroker, "Message Broker", "Передача команд и статусов устройств", "Kafka/RabbitMQ")
+
+'Control Service
+Container_Boundary(controlService, "Control Service") {
+    Component(controlController, "ControlController", "API для приёма и управления командами пользователей")
+    Component(commandExecutor, "CommandExecutor", "Отправляет команды на устройства через брокер или Partner API")
+    Component(statusChecker, "StatusChecker", "Проверяет текущее состояние устройств перед исполнением команды")
+    Component(commandLogger, "CommandLogger", "Логирует команды и результаты их исполнения")
+
+    Rel(controlController, commandExecutor, "Передаёт команду", "Внутренний вызов")
+    Rel(commandExecutor, statusChecker, "Проверяет состояние устройства", "Внутренний вызов")
+    Rel(commandExecutor, commandLogger, "Логирует результат", "Внутренний вызов")
+}
+
+
+Rel(apiGateway, controlController, "Передаёт команды пользователей", "HTTP / gRPC")
+Rel(commandExecutor, messageBroker, "Публикует команды для устройств", "Pub/Sub")
+Rel(messageBroker, partnerDevices, "Доставляет команды и статусы", "MQTT / Pub/Sub")
+
+@enduml

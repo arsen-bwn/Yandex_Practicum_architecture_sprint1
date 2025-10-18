@@ -1,0 +1,27 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Observation Service - диаграмма компонента
+
+Container_Boundary(observationService, "Observation Service") {
+    Component(observationController, "ObservationController", "Доступ к видео и алертам")
+    Component(streamProcessor, "StreamProcessor", "Обрабатывает видеопотоки")
+    Component(alertGenerator, "AlertGenerator", "Создает уведомления")
+    Rel(observationController, streamProcessor, "Использует", "Внутренний вызов")
+    Rel(streamProcessor, alertGenerator, "Генерирует", "События")
+
+}
+
+ContainerDb_Ext(externalStorage, "External Storage", "Видео и долговременные данные", "S3/MinIO")
+ContainerQueue(messageBroker, "Message Broker", "Асинхронный обмен событиями и телеметрией", "Kafka/RabbitMQ")
+Container_Boundary(apiGateway, "API Gateway") {
+    Component(userGateway, "UserGateway", "Маршрутизация пользовательских запросов")
+}
+
+Rel(streamProcessor, externalStorage, "Хранит", "S3")
+Rel(streamProcessor, messageBroker, "Подписывается на события", "Pub/Sub")
+Rel(userGateway, observationService, "Видео/наблюдение", "HTTP/gRPC")
+Rel(alertGenerator, messageBroker, "Отправляет события", "События Pub")
+
+
+@enduml

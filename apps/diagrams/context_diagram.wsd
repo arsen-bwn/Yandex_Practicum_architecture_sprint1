@@ -1,0 +1,23 @@
+@startuml
+!define C4_CONTEXT
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title WarmHouse – диаграма контекста С4
+
+Person(user, "Пользователь", "Управляет умным домом через  клиента (веб/мобайл)")
+
+System_Boundary(warmhouse, "WarmHouse \n ") {
+    System(apps, "Приложение WarmHouse", "Backend-приложение, обрабатывающее данные с датчиков и предоставляющее API для управления отоплением и устройствами.")
+    SystemDb(db, "База данных", "Хранит данные о пользователях, устройствах, телеметрии, сценариях.")
+
+}
+
+System(iotdevices, "IoT устройства", "Датчики температуры, отопление, ворота, свет и т.д. — взаимодействуют по MQTT/HTTP протоколам.")
+System_Ext(partners, "Партнёрские устройства", "Сторонние производители устройств, подключаемые по стандартным протоколам.")
+
+Rel(user, apps, "Использует", "HTTP / REST API")
+Rel(apps, db, "Читает и записывает данные", "SQL/NoSQL")
+Rel(apps, iotdevices, "Получает телеметрию / отправляет команды", "MQTT / HTTP")
+Rel(apps, partners, "Интегрируется", "REST / MQTT / API производителей")
+
+@enduml

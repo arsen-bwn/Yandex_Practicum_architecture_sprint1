@@ -1,0 +1,29 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Device Management Service — диаграмма компонента
+
+' Внешние зависимости
+Container_Ext(apiGateway, "API Gateway", "Маршрутизация запросов пользователей и партнёров", "REST")
+System_Ext(partnerDevices, "Partner IoT Devices", "Физические устройства партнёров ", "MQTT / HTTPS")
+ContainerQueue(messageBroker, "Message Broker", "Асинхронный обмен командами и телеметрией", "Kafka/RabbitMQ")
+ContainerDb(deviceDb, "Device Database", "Метаданные и конфигурации устройств", "PostgreSQL")
+
+' Device Management Service 
+Container_Boundary(deviceService, "Device Management Service") {
+    Component(deviceController, "DeviceController", "REST API для регистрации и управления устройствами")
+    Component(configService, "ConfigService", "Бизнес-логика настройки устройств и протоколов")
+    Component(deviceRepository, "DeviceRepository", "Работа с метаданными устройств в БД")
+    Component(registrationHandler, "RegistrationHandler", "Обрабатывает подключение устройств через Partner API")
+
+    Rel(deviceController, configService, "", "Внутренний вызов")
+    Rel(configService, deviceRepository, "Доступ к данным", "SQL")
+    Rel(registrationHandler, configService, "Обновляет конфигурации", "Внутренний вызов")
+    Rel(deviceRepository, deviceDb, "Чтение / запись данных устройств", "SQL")
+}
+
+Rel(apiGateway, deviceController, "Маршрутизирует запросы", "HTTP ")
+Rel(partnerDevices, registrationHandler, "Handshake и регистрация", "MQTT / HTTPS")
+Rel(configService, messageBroker, "Публикует обновления статусов и событий", "Pub/Sub")
+
+@enduml

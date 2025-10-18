@@ -1,0 +1,28 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title User Management Service — диаграма компонента
+
+' --- Внешние зависимости ---
+Container_Ext(webApp, "Web/Mobile Application", "Фронтенд самообслуживания пользователей", "React / Mobile SDK/Android/iOS")
+Container_Ext(apiGateway, "API Gateway", "Маршрутизация пользовательских запросов", "Nginx ")
+Container_Ext(authService, "Auth Service", "Авторизация и проверка токенов пользователей", "HTTP")
+ContainerDb(userDb, "User Database", "Пользователи, профили, роли, токены", "PostgreSQL")
+
+' ---  User Management Service ---
+Container_Boundary(userService, "User Management Service") {
+    Component(profileController, "ProfileController", "REST API для управления профилями пользователей")
+    Component(profileService, "ProfileService", "Бизнес-логика профилей, ролей и настроек")
+    Component(userRepository, "UserRepository", "CRUD операции с пользователями в базе данных")
+
+    Rel(profileController, profileService, "Вызывает", "Внутренний вызов")
+    Rel(profileService, userRepository, "Использует", "")
+}
+
+' --- Связи ---
+Rel(webApp, apiGateway, "Запросы управления профилем", "HTTPS / REST")
+Rel(apiGateway, profileController, "Проксирует запросы", "HTTP / gRPC")
+Rel(profileController, authService, "Проверка токенов и прав", "HTTP / gRPC")
+Rel(userRepository, userDb, "Чтение / запись данных пользователей", "SQL")
+
+@enduml

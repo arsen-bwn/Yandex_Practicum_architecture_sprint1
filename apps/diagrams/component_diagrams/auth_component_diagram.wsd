@@ -1,0 +1,26 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Auth Service — диаграмма компонента
+
+' --- Внешние зависимости ---
+Container_Ext(webApp, "Web/Mobile Application", "Фронтенд самообслуживания пользователей", "React / Mobile SDK/Android/iOS")
+Container_Ext(apiGateway, "API Gateway", "Маршрутизация пользовательских запросов", "Nginx")
+ContainerDb(userDb, "User Database", "Пользователи, профили, токены", "PostgreSQL")
+
+'   Auth Service 
+Container_Boundary(authService, "Auth Service") {
+    Component(tokenManager, "TokenManager", "Генерация и валидация токенов")
+    Component(authProvider, "AuthProvider", "Обслуживает аутентификацию, refresh токены, вход/выход")
+    Component(authRepository, "AuthRepository", "Хранение данных пользователей и токенов")
+    
+    Rel(authProvider, tokenManager, "", "Внутренний вызов")
+    Rel(authProvider, authRepository, "Сохраняет / получает пользователей", "SQL")
+}
+
+' Связи 
+Rel(webApp, apiGateway, "Отправляет запросы авторизации", "HTTPS / REST")
+Rel(apiGateway, authProvider, "Проксирует запросы входа и обновления токенов", "HTTP")
+Rel(authRepository, userDb, "Чтение / запись данных", "SQL")
+
+@enduml

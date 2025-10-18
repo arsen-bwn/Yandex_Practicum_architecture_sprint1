@@ -1,0 +1,95 @@
+@startuml
+title User Management Service — диаграмма кода
+
+package "Controllers" {
+    class ProfileController {
+        +getUserProfile(userId: UUID): UserDTO
+        +updateProfile(userId: UUID, data: UserUpdateDTO): UserDTO
+        +listHomes(userId: UUID): List<HomeDTO>
+        +listRooms(homeId: UUID): List<RoomDTO>
+
+        +createHome(userId: UUID, data: HomeDTO): HomeDTO
+        +createRoom(userId: UUID, data: HomeDTO): HomeDTO
+
+    }
+}
+
+package "Services" {
+    class ProfileService {
+        +getUser(userId: UUID): User
+        +updateUser(userId: UUID, data: UserUpdateDTO): User
+        +getHomes(userId: UUID): List<Home>
+        +addHome(userId: UUID, home: Home): Home
+        +addRoom(userId: UUID, room: Room): Room
+    }
+}
+
+package "Repositories" {
+    class UserRepository {
+        +findById(id: UUID): User
+        +findByLogin(string: login): User
+        +save(user: User): void
+        +findAll(): List<User>
+        +changeIsActive(userId:UUID, isActive:bool)
+    }
+
+    class HomeRepository {
+        +findById(id: UUID): Home
+        +findAllHomesByUser(userId: UUID): List<Home>
+        +save(home: Home): UUID
+        +remoove(homeId: UUID): bool
+
+    }
+
+    class RoomRepository {
+        +findByHome(homeId: UUID): List<Room>
+        +findAllRoomsByUser(userId: UUID): List<Room>
+        +save(room: Room): UUID
+        +remoove(roomeId:UUID):bool
+    }
+}
+
+package "Domain Models" {
+    class User {
+        +id: UUID
+        +name: string
+        +login:string
+        +email: string
+        +phone: string
+        +isActive:bool
+        +address:string
+        +role: string
+        +createdAt: datetime
+        +modifiedAt:datetime
+        +homes: List<Home>
+    }
+
+    class Home {
+        +id: UUID
+        +name: string
+        +address: string
+        +ownerId: UUID
+        +isActive:bool
+        +userId:UUID
+        +rooms: List<Room>
+    }
+
+    class Room {
+        +id: UUID
+        +name: string
+        +type: string
+        +homeId: UUID
+        +isActive:bool
+        +devices: List<Device>
+    }
+}
+
+ProfileController --> ProfileService : обращается
+ProfileService --> UserRepository
+ProfileService --> HomeRepository
+ProfileService --> RoomRepository
+
+User "1" -- "N" Home : содержит >
+Home "1" -- "N" Room : содержит >
+
+@enduml

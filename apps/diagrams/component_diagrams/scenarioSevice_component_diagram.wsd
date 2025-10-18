@@ -1,0 +1,27 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title  Scenario Service диаграмма компонента
+
+Container_Boundary(scenarioService, "Scenario Service") {
+    Component(scenarioController, "ScenarioController", "Обрабатывает запросы на создание/редактирование сценариев")
+    Component(ruleEngine, "RuleEngine", "Обрабатывает триггеры и выполняет действия")
+    Component(scenarioRepository, "ScenarioRepository", "Взаимодействует с БД для хранения правил")
+    Component(eventListener, "EventListener", "Получает триггеры из брокера")
+    Rel(scenarioController, ruleEngine, "Использует", "Внутренний вызов")
+    Rel(ruleEngine, scenarioRepository, "Использует", "Доступ к данным")
+    Rel(eventListener, ruleEngine, "Триггерит", "Внутренний поток")
+}
+
+ContainerDb_Ext(deviceDb, "Device Database", "Хранит метаданные и конфигурации устройств", "PostgreSQL")
+ContainerQueue_Ext(messageBroker, "Message Broker", "Асинхронная передача событий и команд", "Kafka/RabbitMQ/MQTT")
+Container_Boundary(apiGateway, "API Gateway") {
+    Component(userGateway, "UserGateway", "Маршрутизация пользовательских запросов")
+}
+
+Rel(scenarioRepository, deviceDb, "Читает/Записывает", "SQL")
+Rel(eventListener, messageBroker, "Подписывается на триггеры", "Pub/Sub")
+Rel(ruleEngine, messageBroker, "Публикует действия", "Pub/Sub")
+Rel(userGateway, scenarioController, "Маршрутизирует", "Internal HTTP/gRPC")
+
+@enduml

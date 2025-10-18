@@ -1,0 +1,31 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Telemetry Service — диаграмма компонента
+
+' --- Внешние зависимости ---
+Container_Ext(apiGateway, "API Gateway", "Маршрутизация запросов пользователей", "REST / gRPC")
+System_Ext(partnerDevices, "Partner IoT Devices", "Устройства, отправляющие данные телеметрии", "MQTT")
+ContainerQueue(messageBroker, "Message Broker", "Асинхронный обмен сообщениями и событиями", "Kafka / RabbitMQ ")
+ContainerDb(telemetryDb, "Telemetry DB", "Хранит временные ряды данных телеметрии", "PostgreSQL")
+
+' ---  Telemetry Service ---
+Container_Boundary(telemetryService, "Telemetry Service") {
+    Component(telemetryController, "TelemetryController", "API для доступа к данным мониторинга")
+    Component(dataAggregator, "DataAggregator", "Агрегирует данные телеметрии")
+    Component(telemetryRepository, "TelemetryRepository", "Хранение и выборка данных телеметрии из БД")
+    Component(eventSubscriber, "EventSubscriber", "Подписывается на телеметрию от брокера сообщений")
+
+    Rel(telemetryController, dataAggregator, "Вызывает", "Внутренний вызов")
+    Rel(dataAggregator, telemetryRepository, "Использует", "API")
+    Rel(eventSubscriber, dataAggregator, "Передаёт полученные данные", "Внутренний поток")
+    Rel(telemetryRepository, telemetryDb, "Чтение/запись", "SQL")
+}
+
+' --- Связи ---
+Rel(apiGateway, telemetryController, "Маршрутизирует пользовательские запросы", "HTTP / gRPC")
+Rel(partnerDevices, messageBroker, "Публикует телеметрию", "MQTT / Pub/Sub")
+Rel(messageBroker, eventSubscriber, "Передаёт события телеметрии", "Pub/Sub")
+Rel(dataAggregator, messageBroker, "Публикует обработанные события и алерты", "Pub/Sub")
+
+@enduml

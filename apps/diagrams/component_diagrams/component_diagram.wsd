@@ -1,0 +1,152 @@
+```plantuml
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Диаграма компонентов С4 для экосистемы Saas Smart Home
+
+' Внешние сущности
+Container_Ext(webApp, "Web/Mobile Application", "Фронтенд самообслуживания пользователей", "React/Angular/Mobile SDK")
+System_Ext(partnerDevices, "Partner IoT Devices", "Устройства партнёров: нагреватели, свет, ворота, камеры")
+System_Ext(externalServices, "External Notification Services", "SMTP/SMS API/Push API")
+ContainerQueue(messageBroker, "Message Broker", "Асинхронный обмен событиями и телеметрией", "Kafka/RabbitMQ")
+ContainerDb(userDb, "User Database", "Пользователи, профили, токены", "PostgreSQL")
+ContainerDb(deviceDb, "Device Database", "Метаданные и конфигурации устройств", "PostgreSQL")
+ContainerDb(telemetryDb, "Telemetry Database", "Хранение данных телеметрии", "PostgreSQL")
+ContainerDb_Ext(externalStorage, "External Storage", "Видео и долговременные данные", "S3/MinIO")
+
+'  AUTH SERVICE 
+Container_Boundary(authService, "Auth Service") {
+    Component(tokenManager, "TokenManager", "Генерация и валидация токенов авторизации")
+    Component(authProvider, "AuthProvider", "Обслуживает аутентификацию и refresh токены")
+    Component(authRepo, "AuthRepository", "Хранит данные пользователей и токенов")
+    Rel(authProvider, tokenManager, "Использует", "Внутренний вызов")
+    Rel(authRepo, userDb, "Чтение/запись", "SQL")
+}
+
+'  USER MANAGEMENT 
+Container_Boundary(userService, "User Management Service") {
+    Component(profileController, "ProfileController", "Управляет профилями и ролями пользователей")
+    Component(profileService, "ProfileService", "Бизнес-логика управления профилями")
+    Component(userRepository, "UserRepository", "CRUD операции с пользователями")
+    Rel(profileController, profileService, "Использует", "Внутренний вызов")
+    Rel(profileService, userRepository, "Использует", "Доступ к данным")
+    Rel(userRepository, userDb, "Чтение/запись", "SQL")
+}
+
+'  DEVICE MANAGEMENT 
+Container_Boundary(deviceService, "Device Management Service") {
+    Component(deviceController, "DeviceController", "Регистрация и управление устройствами")
+    Component(configService, "ConfigService", "Настройка устройств и протоколов")
+    Component(deviceRepository, "DeviceRepository", "Работа с устройствами в БД")
+    Component(registrationHandler, "RegistrationHandler", "Интеграция с устройствами через PartnerGateway")
+    Rel(deviceController, configService, "Использует", "Внутренний вызов")
+    Rel(configService, deviceRepository, "Использует", "SQL доступ")
+    Rel(deviceRepository, deviceDb, "Чтение/запись", "SQL")
+    Rel(registrationHandler, configService, "Чтение/запись", "SQL")
+
+}
+
+'  TELEMETRY 
+Container_Boundary(telemetryService, "Telemetry Service") {
+    Component(telemetryController, "TelemetryController", "API для данных мониторинга")
+    Component(dataAggregator, "DataAggregator", "Агрегирует и обрабатывает телеметрию")
+    Component(telemetryRepository, "TelemetryRepository", "Хранит временные ряды")
+    Component(eventSubscriber, "EventSubscriber", "Подписка на брокер событий")
+    Rel(telemetryController, dataAggregator, "Использует", "Внутренний вызов")
+    Rel(dataAggregator, telemetryRepository, "Использует", "Доступ к данным")
+    Rel(eventSubscriber, dataAggregator, "Передает данные", "Pub/Sub поток")
+    Rel(telemetryRepository, telemetryDb, "Чтение/запись", "")
+}
+
+'  CONTROL 
+Container_Boundary(controlService, "Control Service") {
+    Component(controlController, "ControlController", "Прием и исполнение команд устройств")
+    Component(commandExecutor, "CommandExecutor", "Отправка команд устройствам")
+    Component(statusChecker, "StatusChecker", "Проверка состояния устройств")
+    Component(commandLogger, "CommandLogger", "Логирование действий")
+    Rel(controlController, commandExecutor, "Использует", "Внутренний вызов")
+    Rel(commandExecutor, statusChecker, "Проверяет", "Внутренний вызов")
+    Rel(commandExecutor, commandLogger, "Логирует", "Внутренний вызов")
+}
+
+'  SCENARIO 
+Container_Boundary(scenarioService, "Scenario Service") {
+    Component(scenarioController, "ScenarioController", "Создание и редактирование сценариев")
+    Component(ruleEngine, "RuleEngine", "Обработка триггеров и выполнение действий")
+    Component(scenarioRepository, "ScenarioRepository", "Хранение правил сценариев")
+    Component(eventListener, "EventListener", "Подписка на события")
+    Rel(scenarioController, ruleEngine, "Использует", "Внутренний вызов")
+    Rel(ruleEngine, scenarioRepository, "Использует", "SQL")
+    Rel(eventListener, ruleEngine, "Триггер", "События")
+    Rel(scenarioRepository, deviceDb, "Читает/Записывает", "SQL")
+}
+
+'  OBSERVATION 
+Container_Boundary(observationService, "Observation Service") {
+    Component(observationController, "ObservationController", "Доступ к видео и алертам")
+    Component(streamProcessor, "StreamProcessor", "Обрабатывает видеопотоки")
+    Component(alertGenerator, "AlertGenerator", "Создает уведомления")
+    Rel(observationController, streamProcessor, "Использует", "Внутренний вызов")
+    Rel(streamProcessor, alertGenerator, "Генерирует", "События")
+    Rel(streamProcessor, externalStorage, "Хранит", "S3")
+}
+
+'  NOTIFICATION 
+Container_Boundary(notificationService, "Notification Service") {
+    Component(notificationController, "NotificationController", "Управление настройками уведомлений")
+    Component(senderEngine, "SenderEngine", "Отправка уведомлений (email/SMS)")
+    Component(preferenceManager, "PreferenceManager", "Настройки каналов/подписок на события")
+    Component(notificationLogger, "NotificationLogger", "Лог уведомлений")
+    Rel(notificationController, preferenceManager, "Использует", "Внутренний вызов")
+    Rel(senderEngine, preferenceManager, "Читает настройки", "Внутренний вызов")
+    Rel(senderEngine, notificationLogger, "Логирует", "Внутренний вызов")
+    Rel(senderEngine, externalServices, "Отправляет", "SMTP/SMS API/Push API")
+    Rel(preferenceManager, userDb, "Читает", "SQL")
+}
+
+'  CONFIGURATION REGISTRY 
+Container_Boundary(configRegistry, "Configuration Registry Service") {
+    Component(protocolCatalog, "ProtocolCatalog", "Каталог поддерживаемых протоколов устройств")
+    Component(deviceProfileStore, "DeviceProfileStore", "Профили и возможности устройств")
+    Rel(protocolCatalog, deviceDb, "Читает", "SQL")
+    Rel(deviceProfileStore, deviceDb, "Читает", "SQL")
+}
+
+'  API GATEWAY 
+Container_Boundary(apiGateway, "API Gateway") {
+    Component(userGateway, "UserGateway", "Маршрутизация пользовательских запросов")
+    Component(partnerGateway, "PartnerGateway", "API для партнеров (устройств)")
+    Component(apiComposer, "API Composer", "Агрегация данных из сервисов")
+    Rel(userGateway, apiComposer, "Передает комплексные запросы", "Internal HTTP")
+    Rel(apiComposer, telemetryService, "Запрашивает телеметрию", "HTTP/gRPC")
+    Rel(apiComposer, deviceService, "Запрашивает устройства", "HTTP/gRPC")
+    Rel(partnerGateway,deviceService,"","")
+}
+
+'  Внешние связи 
+Rel(webApp, userGateway, "Запросы пользователей", "HTTPS/REST")
+Rel(partnerDevices, partnerGateway, "Регистрация и обмен", "MQTT/HTTPS")
+Rel(userGateway, authService, "Авторизация ", "HTTP/gRPC")
+Rel(userGateway, userService, "Управление профилями", "HTTP/gRPC")
+Rel(userGateway, deviceService, "Устройства", "HTTP/gRPC")
+Rel(userGateway, telemetryService, "Телеметрия", "HTTP/gRPC")
+Rel(userGateway, controlService, "Команды", "HTTP/gRPC")
+Rel(userGateway, scenarioService, "Сценарии", "HTTP/gRPC")
+Rel(userGateway, observationService, "Видео/наблюдение", "HTTP/gRPC")
+Rel(userGateway, notificationService, "Уведомления", "HTTP/gRPC")
+
+' Event flow via broker
+Rel(eventSubscriber, messageBroker, "Подписывается на телеметрию", "Pub/Sub")
+Rel(commandExecutor, messageBroker, "Публикует команды", "Pub/Sub")
+Rel(eventListener, messageBroker, "Подписывается на события", "Pub/Sub")
+Rel(streamProcessor, messageBroker, "Подписывается на видео-события", "Pub/Sub")
+Rel(senderEngine, messageBroker, "Подписывается на алерты", "Pub/Sub")
+Rel(messageBroker, partnerDevices, "Передает команды/данные", "MQTT")
+
+'  Monitoring & Logging 
+System_Ext(monitoringSystem, "Monitoring & Logging", "Сбор метрик и логов (Prometheus / ELK)")
+Rel(monitoringSystem, apiGateway, "Собирает метрики")
+Rel(monitoringSystem, messageBroker, "Мониторит состояние")
+
+@enduml
+```

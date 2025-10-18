@@ -1,0 +1,28 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title  Notification Service - диаграма компонента
+'Notification Service
+Container_Boundary(notificationService, "Notification Service") {
+    Component(notificationController, "NotificationController", "Управление настройками уведомлений")
+    Component(senderEngine, "SenderEngine", "Отправка уведомлений (email/SMS/push)")
+    Component(preferenceManager, "PreferenceManager", "Настройки каналов/подписок на события")
+    Component(notificationLogger, "NotificationLogger", "Лог уведомлений")
+    Rel(notificationController, preferenceManager, "Использует", "Внутренний вызов")
+    Rel(senderEngine, preferenceManager, "Получает настройки", "Внутренний вызов")
+    Rel(senderEngine, notificationLogger, "Логирует", "Внутренний вызов")
+}
+
+System_Ext(externalServices, "External Notification Services", "SMTP/SMS API/Push API")
+ContainerDb(userDb, "User Database", "Пользователи, профили, токены", "PostgreSQL")
+ContainerQueue(messageBroker, "Message Broker", "Асинхронный обмен событиями и телеметрией", "Kafka/RabbitMQ")
+Container_Boundary(apiGateway, "API Gateway") {
+    Component(userGateway, "UserGateway", "Маршрутизация пользовательских запросов")
+}
+
+Rel(senderEngine, externalServices, "Отправляет", "SMTP/SMS API/Push API")
+Rel(preferenceManager, userDb, "Читает", "SQL")
+Rel(senderEngine, messageBroker, "Подписывается на алерты", "Pub/Sub")
+Rel(userGateway, notificationService, "Уведомления", "HTTP/gRPC")
+
+@enduml

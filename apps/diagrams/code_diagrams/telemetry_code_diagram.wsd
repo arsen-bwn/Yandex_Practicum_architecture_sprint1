@@ -1,0 +1,76 @@
+@startuml
+title Telemetry Service — Диаграмма кода
+
+package "Controllers" {
+    class TelemetryController {
+        +getLatestTelemetry(deviceId: UUID): TelemetryDTO
+        +getRoomTelemetry(roomId: UUID, from: datetime, to: datetime): List<TelemetryDTO>
+        +getHomeTelemetry(homeId: UUID, metric: string, from: datetime, to: datetime): List<TelemetryDTO>
+    }
+}
+
+package "Services" {
+    class TelemetryService {
+        +saveTelemetry(data: TelemetryDTO): void
+        +getLatestByDevice(deviceId: UUID): Telemetry
+        +getByRoom(roomId: UUID, from: datetime, to: datetime): List<Telemetry>
+        +aggregateHomeMetrics(homeId: UUID, metric: string, from: datetime, to: datetime): List<AggregatedTelemetry>
+    }
+
+    class TelemetryAggregator {
+        +aggregate(data: List<Telemetry>, metric: string): AggregatedTelemetry
+    }
+}
+
+package "Repositories" {
+    class TelemetryRepository {
+        +save(data: Telemetry): void
+        +findLatestByDevice(deviceId: UUID): Telemetry
+        +findByRoom(roomId: UUID, from: datetime, to: datetime): List<Telemetry>
+        +findByHome(homeId: UUID, metric: string, from: datetime, to: datetime): List<Telemetry>
+        +findTelemetryBySensorTypeInHome(homeId: UUID, dateType:DataType)
+        +findTelemetryBySensorTypeInRoom(roomId: UUID, dateType:DataType)
+
+    }
+}
+
+package "Domain Models" {
+    class Telemetry {
+        +id: UUID
+        +deviceId: UUID
+        +roomId: UUID
+        +timestamp: datetime
+        +dataValue: float
+        +dataType:DataType
+        +unit:string
+   }
+
+    class AggregatedTelemetry {
+        +homeId: UUID
+        +metric: DataType
+        +average: float
+        +min: float
+        +max: float
+        +from: datetime
+        +to: datetime
+        +dataType:DataType
+        +unit:string
+    }
+
+    enum DataType{
+        +humidity
+        +pressure
+        +batteryLevel
+        +temperature
+
+    }
+}
+
+TelemetryController --> TelemetryService : обращается
+TelemetryService --> TelemetryRepository
+TelemetryService --> TelemetryAggregator
+
+TelemetryRepository --> Telemetry
+TelemetryAggregator --> AggregatedTelemetry
+
+@enduml

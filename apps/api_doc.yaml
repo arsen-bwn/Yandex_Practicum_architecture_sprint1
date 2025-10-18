@@ -1,0 +1,948 @@
+openapi: 3.0.3
+info:
+  title: SmartHome SaaS API
+  version: 2.2.0
+  description: >
+    Единая спецификация API для микросервисов умного дома (SmartHome SaaS).
+    Все защищённые endpoints требуют JWT (BearerAuth).
+
+servers:
+  - url: https://api.smarthome.local
+    description: Production
+  - url: http://localhost:8080
+    description: Local Dev
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Auth
+  - name: Users
+  - name: Telemetry
+  - name: Devices
+  - name: Automation
+  - name: Notifications
+  - name: Observation
+
+paths:
+  
+  #AUTH
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Авторизация (login/password) — возвращает access и refresh токены
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                  example: alice
+                password:
+                  type: string
+                  example: secret123
+      responses:
+        '200':
+          description: Токены
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+        '400': { description: Неверный запрос }
+        '401': { description: Неверные учетные данные }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Обновление access токена по refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: Новый accessToken
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string }
+        '400': { description: Неверный запрос }
+        '401': { description: Недействительный или просроченный refresh token }
+
+  
+  # USERS
+  /users/{userId}:
+    get:
+      tags: [Users]
+      summary: Получить профиль пользователя
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Профиль пользователя
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDTO' }
+        '401': { description: Неавторизован }
+        '403': { description: Нет прав }
+
+    put:
+      tags: [Users]
+      summary: Обновить профиль пользователя
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserUpdateDTO' }
+      responses:
+        '200':
+          description: Обновлённый профиль
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDTO' }
+        '400': { description: Неверный запрос }
+        '401': { description: Неавторизован }
+
+  /users/{userId}/homes:
+    get:
+      tags: [Users]
+      summary: Получить список домов пользователя
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Массив домов
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HomeDTO' }
+
+    post:
+      tags: [Users]
+      summary: Создать новый дом для пользователя
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HomeCreateDTO' }
+      responses:
+        '201':
+          description: Дом создан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeDTO' }
+        '400': { description: Неверный запрос }
+        '401': { description: Неавторизован }
+
+  /users/{userId}/homes/{homeId}:
+    put:
+      tags: [Users]
+      summary: Обновить данные дома
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: homeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HomeUpdateDTO' }
+      responses:
+        '200': { description: Дом обновлён }
+        '400': { description: Неверный запрос }
+        '401': { description: Неавторизован }
+        '403': { description: Нет прав }
+
+  /homes/{homeId}/rooms:
+    get:
+      tags: [Users]
+      summary: Получить список комнат в доме
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Массив комнат
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RoomDTO' }
+
+    post:
+      tags: [Users]
+      summary: Добавить комнату в дом
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomCreateDTO' }
+      responses:
+        '201': { description: Комната создана }
+        '400': { description: Неверный запрос }
+        '401': { description: Неавторизован }
+
+  /homes/{homeId}/rooms/{roomId}:
+    put:
+      tags: [Users]
+      summary: Обновить данные комнаты
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: roomId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomUpdateDTO' }
+      responses:
+        '200': { description: Комната обновлена }
+        '400': { description: Неверный запрос }
+        '401': { description: Неавторизован }
+        '403': { description: Нет прав }
+
+  
+  # DEVICES
+  
+  /devices:
+    get:
+      tags: [Devices]
+      summary: Получить список устройств (опционально фильтр по homeId/roomId)
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: roomId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Массив устройств
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DeviceDTO' }
+
+    post:
+      tags: [Devices]
+      summary: Зарегистрировать/добавить устройство
+      security: [ { BearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceCreateDTO' }
+      responses:
+        '201': { description: Устройство зарегистрировано }
+        '400': { description: Неверный запрос }
+
+  /devices/{deviceId}:
+    get:
+      tags: [Devices]
+      summary: Информация об устройстве
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Инфо об устройстве
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceDTO' }
+
+  # TELEMETRY
+  /telemetry/device/{deviceId}/interval:
+    get:
+      tags: [Telemetry]
+      summary: Получить телеметрию по устройству за интервал времени
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [temperature, humidity, pressure, batteryLevel]
+      responses:
+        '200':
+          description: Массив телеметрии за период
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TelemetryDTO' }
+        '400': { description: Неверный диапазон дат }
+
+  /telemetry/home/{homeId}/interval:
+    get:
+      tags: [Telemetry]
+      summary: Получить агрегированную телеметрию по дому (фильтр по metric и интервалу)
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: metric
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [temperature, humidity, pressure, batteryLevel]
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: interval
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Агрегированные данные по дому
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AggregatedTelemetry' }
+        '400': { description: Неверные параметры запроса }
+
+  /telemetry/room/{roomId}/interval:
+    get:
+      tags: [Telemetry]
+      summary: Получить телеметрию по комнате за интервал (фильтр)
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: metric
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [temperature, humidity, pressure, batteryLevel]
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Массив агрегированных или необработанных точек телеметрии
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TelemetryDTO' }
+
+  # AUTOMATION
+  /automation:
+    get:
+      tags: [Automation]
+      summary: Список сценариев (опционально фильтр по userId)
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Список сценариев
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AutomationDTO' }
+
+    post:
+      tags: [Automation]
+      summary: Создать сценарий
+      security: [ { BearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AutomationCreateDTO' }
+      responses:
+        '201': { description: Сценарий создан }
+
+  /automation/{id}:
+    put:
+      tags: [Automation]
+      summary: Обновить сценарий
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AutomationUpdateDTO' }
+      responses:
+        '200': { description: Сценарий обновлён }
+        '400': { description: Неверный запрос }
+        '401': { description: Неавторизован }
+
+    delete:
+      tags: [Automation]
+      summary: Удалить сценарий
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Успешно удалён }
+        '401': { description: Неавторизован }
+
+  
+  # NOTIFICATIONS
+  /notifications:
+    post:
+      tags: [Notifications]
+      summary: Создать/отправить уведомление
+      security: [ { BearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationCreateDTO' }
+      responses:
+        '200': { description: Уведомление отправлено }
+
+  /notifications/user/{userId}:
+    get:
+      tags: [Notifications]
+      summary: Получить список уведомлений пользователя за период
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 100 }
+      responses:
+        '200':
+          description: Массив уведомлений
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NotificationDTO' }
+        '401': { description: Неавторизован }
+
+  
+  # OBSERVATION
+  /observation/services:
+    get:
+      tags: [Observation]
+      summary: Состояние сервисов (health checks)
+      security: [ { BearerAuth: [] } ]
+      responses:
+        '200':
+          description: Список сервисов с состояниями
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ServiceStatusDTO' }
+
+  /observation/devices:
+    get:
+      tags: [Observation]
+      summary: Состояние всех устройств (lastSeen, status)
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Список статусов устройств
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DeviceStatusDTO' }
+
+  /observation/devices/{deviceId}:
+    get:
+      tags: [Observation]
+      summary: Подробный статус устройства (telemetry health, lastSeen, error)
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Детали статуса устройства
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceStatusDetailDTO' }
+
+
+  /observation/streams:
+    get:
+      tags: [Observation]
+      summary: Список активных/недавних видеопотоков
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 50 }
+      responses:
+        '200':
+          description: Список потоков
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StreamDTO' }
+
+  /observation/recordings:
+    get:
+      tags: [Observation]
+      summary: Список записей/фрагментов видео за период
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 100 }
+      responses:
+        '200':
+          description: Список записей
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RecordingDTO' }
+
+  /observation/alerts:
+    get:
+      tags: [Observation]
+      summary: Список алертов (фильтрация по home/device/period)
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - name: homeId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: deviceId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+        - name: severity
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [info, warning, critical]
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 100 }
+      responses:
+        '200':
+          description: Список алертов
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AlertDTO' }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    #User DTOs 
+    UserDTO:
+      type: object
+      required: [name, email, login]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        login: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        isActive: { type: boolean, default: true }
+        role: { type: string }
+        createdAt: { type: string, format: date-time }
+        modifiedAt: { type: string, format: date-time }
+
+    UserUpdateDTO:
+      type: object
+      properties:
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        address: { type: string }
+
+    HomeCreateDTO:
+      type: object
+      required: [name, address]
+      properties:
+        name: { type: string }
+        address: { type: string }
+
+    HomeDTO:
+      type: object
+      required: [id, name, address, ownerId]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        address: { type: string }
+        ownerId: { type: string, format: uuid }
+        isActive: { type: boolean, default: true }
+        createdAt: { type: string, format: date-time }
+
+    HomeUpdateDTO:
+      type: object
+      properties:
+        name: { type: string }
+        address: { type: string }
+        isActive: { type: boolean }
+
+    RoomCreateDTO:
+      type: object
+      required: [name, homeId]
+      properties:
+        name: { type: string }
+        type: { type: string }
+        homeId: { type: string, format: uuid }
+
+    RoomDTO:
+      type: object
+      required: [id, name, homeId]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string }
+        homeId: { type: string, format: uuid }
+        isActive: { type: boolean, default: true }
+
+    RoomUpdateDTO:
+      type: object
+      properties:
+        name: { type: string }
+        type: { type: string }
+        isActive: { type: boolean }
+
+    # Devices 
+    DeviceCreateDTO:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string }
+        type: { type: string }
+        roomId: { type: string, format: uuid }
+        protocol: { type: string }
+
+    DeviceDTO:
+      type: object
+      required: [id, name, type]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string }
+        status: { type: string, enum: [online, offline, error] }
+        roomId: { type: string, format: uuid }
+        firmwareVersion: { type: string }
+        protocol: { type: string }
+
+    #Telemetry 
+    TelemetryDTO:
+      type: object
+      required: [deviceId, dataType, dataValue]
+      properties:
+        id: { type: string, format: uuid }
+        deviceId: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        homeId: { type: string, format: uuid }
+        timestamp: { type: string, format: date-time }
+        dataType:
+          type: string
+          enum: [temperature, humidity, pressure, batteryLevel]
+        dataValue: { type: number }
+        unit: { type: string }
+
+    AggregatedTelemetry:
+      type: object
+      properties:
+        homeId: { type: string, format: uuid }
+        metric: { type: string }
+        average: { type: number }
+        min: { type: number }
+        max: { type: number }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        interval: { type: string }
+
+    #Automation
+    AutomationCreateDTO:
+      type: object
+      required: [name, trigger, action]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        trigger: { type: object, description: "Trigger definition" }
+        action: { type: object, description: "Action definition" }
+        isActive: { type: boolean, default: true }
+
+    AutomationDTO:
+      type: object
+      required: [id, name, trigger, action]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        trigger: { type: object }
+        action: { type: object }
+        isActive: { type: boolean }
+
+    AutomationUpdateDTO:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        trigger: { type: object }
+        action: { type: object }
+        isActive: { type: boolean }
+
+    #Notifications
+    NotificationCreateDTO:
+      type: object
+      required: [recipientId, type, message]
+      properties:
+        recipientId: { type: string, format: uuid }
+        type: { type: string, enum: [email, sms, push] }
+        message: { type: string }
+        meta: { type: object }
+
+    NotificationDTO:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        recipientId: { type: string, format: uuid }
+        type: { type: string, enum: [email, sms, push] }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+        isRead: { type: boolean }
+
+    #Observation
+    SystemStatusDTO:
+      type: object
+      properties:
+        servicesUp: { type: integer }
+        servicesDown: { type: integer }
+        uptime: { type: string }
+        lastCheck: { type: string, format: date-time }
+
+    ServiceStatusDTO:
+      type: object
+      properties:
+        name: { type: string }
+        status: { type: string, enum: [up, down] }
+        lastCheck: { type: string, format: date-time }
+        details: { type: object }
+
+    DeviceStatusDTO:
+      type: object
+      properties:
+        deviceId: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [online, offline, error] }
+        lastSeen: { type: string, format: date-time }
+
+    DeviceStatusDetailDTO:
+      type: object
+      properties:
+        deviceId: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string }
+        lastSeen: { type: string, format: date-time }
+        lastTelemetryAt: { type: string, format: date-time }
+        lastTelemetryType: { type: string }
+        lastTelemetryValue: { type: number }
+        error: { type: string }
+
+    TelemetryHealthDTO:
+      type: object
+      properties:
+        lastReceivedAt: { type: string, format: date-time }
+        totalMessagesLastHour: { type: integer }
+        errorCountLastHour: { type: integer }
+        status: { type: string, enum: [ok, delayed, error] }
+
+    StreamDTO:
+      type: object
+      properties:
+        streamId: { type: string, format: uuid }
+        deviceId: { type: string, format: uuid }
+        homeId: { type: string, format: uuid }
+        url: { type: string }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time }
+
+    RecordingDTO:
+      type: object
+      properties:
+        recordingId: { type: string, format: uuid }
+        streamId: { type: string, format: uuid }
+        deviceId: { type: string, format: uuid }
+        homeId: { type: string, format: uuid }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        storagePath: { type: string }
+
+    AlertDTO:
+      type: object
+      properties:
+        alertId: { type: string, format: uuid }
+        deviceId: { type: string, format: uuid }
+        homeId: { type: string, format: uuid }
+        severity: { type: string, enum: [info, warning, critical] }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+        acknowledged: { type: boolean }
+
+    # Errors
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: integer }
+        message: { type: string }
+

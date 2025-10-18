@@ -1,0 +1,149 @@
+@startuml
+title ER-диаграмма 
+
+entity "User" as user {
+    * id : UUID
+    --
+    name : string
+    email : string
+    passwordHash : string
+    role : string
+    createdAt : datetime
+}
+
+entity "Home" as home {
+    * id : UUID
+    --
+    userId : UUID
+    name : string
+    address : string
+    createdAt : datetime
+}
+
+entity "Room" as room {
+    * id : UUID
+    --
+    homeId : UUID
+    name : string
+    type : string
+}
+
+entity "Device" as device {
+    * id : UUID
+    --
+    homeId : UUID
+    roomId : UUID
+    name : string
+    type : string
+    status : string
+    firmwareVersion : string
+    protocol : string
+}
+
+entity "Telemetry" as telemetry {
+    * id : UUID
+    --
+    deviceId : UUID
+    timestamp : datetime
+    temperature : float
+    humidity : float
+    pressure : float
+    batteryLevel : float
+}
+
+entity "Command" as command {
+    * id : UUID
+    --
+    deviceId : UUID
+    userId : UUID
+    commandType : string
+    payload : text
+    createdAt : datetime
+    executedAt : datetime
+    status : string
+}
+
+entity "Scenario" as scenario {
+    * id : UUID
+    --
+    userId : UUID
+    name : string
+    description : string
+    isActive : boolean
+    createdAt : datetime
+}
+
+entity "ScenarioRule" as scenarioRule {
+    * id : UUID
+    --
+    scenarioId : UUID
+    triggerType : string
+    triggerValue : string
+    actionType : string
+    actionTargetId : UUID
+}
+
+entity "Notification" as notification {
+    * id : UUID
+    --
+    userId : UUID
+    type : string
+    message : text
+    createdAt : datetime
+    isRead : boolean
+}
+
+entity "Alert" as alert {
+    * id : UUID
+    --
+    deviceId : UUID
+    severity : string
+    message : text
+    createdAt : datetime
+    acknowledged : boolean
+}
+
+entity "VideoStream" as video {
+    * id : UUID
+    --
+    deviceId : UUID
+    homeId : UUID
+    url : string
+    startTime : datetime
+    endTime : datetime
+    storagePath : string
+}
+
+entity "AccessToken" as token {
+    * id : UUID
+    --
+    userId : UUID
+    token : string
+    expiresAt : datetime
+    refreshToken : string
+}
+
+entity "UserPreference" as preference {
+    * id : UUID
+    --
+    userId : UUID
+    notificationChannel : string
+    enabled : boolean
+}
+
+user ||--o{ home : "владеет"
+home ||--o{ room : "содержит"
+home ||--o{ device : "имеет устройства"
+room ||--o{ device : "содержит"
+device ||--o{ telemetry : "передает данные"
+device ||--o{ command : "выполняет команды"
+user ||--o{ command : "инициирует команды"
+user ||--o{ scenario : "создает сценарии"
+scenario ||--o{ scenarioRule : "содержит правила"
+user ||--o{ notification : "получает"
+device ||--o{ alert : "создает алерты"
+device ||--o{ video : "передает поток"
+user ||--o{ token : "имеет токены"
+user ||--o{ preference : "имеет настройки уведомлений"
+
+@enduml
