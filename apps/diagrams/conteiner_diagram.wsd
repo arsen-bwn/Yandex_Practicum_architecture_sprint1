@@ -52,6 +52,10 @@ Rel(telemetryService, messageBroker, "Подписка на события по 
 Rel(scenarioService, messageBroker, "События сценариев", "Pub/Sub")
 Rel(observationService, messageBroker, "Handles streams", "Pub/Sub")
 Rel(observationService, observerS3, "Хранение записей/ доступ/чтение записей", "")
+Rel(deviceService, messageBroker, "Подписка на события по данным устройств", "Pub/Sub")
+Rel(userService, messageBroker, "Подписка на события по данным пользователей", "Pub/Sub")
+
+
 
 Rel(notificationService, messageBroker, "Подписка на события", "Pub/Sub")
 Rel(notificationService, user, "Отправка email/SMS/call", "SMTP/Twilio/VoIP")
