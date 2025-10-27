@@ -1,50 +1,35 @@
-# Multi-stage build for better optimization
-FROM node:18-alpine AS builder
+# Build stage
+FROM golang:1.22-alpine AS builder
 
 # Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Copy go.mod and go.sum files
+COPY go.mod go.sum ./
 
-# Install all dependencies (including devDependencies for build)
-RUN npm ci
+# Download dependencies
+RUN go mod download
 
-# Copy source code
+# Copy the source code
 COPY . .
 
-# Build TypeScript
-RUN npm run build
+# Build the application
+RUN CGO_ENABLED=0 GOOS=linux go build -o smarthome
 
-# Production stage
-FROM node:18-alpine AS production
+# Runtime stage
+FROM alpine:latest
+
+# Install necessary runtime dependencies
+RUN apk --no-cache add ca-certificates tzdata
 
 # Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Copy the binary from the builder stage
+COPY --from=builder /app/smarthome .
 
-# Install only production dependencies
-RUN npm ci --only=production && npm cache clean --force
+# Expose the port the app runs on
+EXPOSE 8080
 
-# Copy built application from builder stage
-COPY --from=builder /app/dist ./dist
-
-# Create non-root user for security
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
-
-# Change ownership of the app directory
-RUN chown -R nodejs:nodejs /app
-USER nodejs
-
-# Expose port
-EXPOSE 8081
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:8081/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"
-
-# Start the application
-CMD ["npm", "start"]
+# Command to run the application
+CMD ["./smarthome"]

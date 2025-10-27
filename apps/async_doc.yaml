@@ -1,0 +1,134 @@
+asyncapi: '2.6.0'
+info:
+  title: Smart Home AsyncAPI
+  version: '1.0.0'
+  description: >
+    Описание событийной шины для микросервисов **TelemetryService** и **ControlService**.
+    Используется для обмена сообщениями между устройствами, брокером и микросервисами через MQTT.
+
+defaultContentType: application/json
+
+servers:
+  mqttBroker:
+    url: mqtt://broker.smarthome.local:1883
+    protocol: mqtt
+    description:  MQTT брокер для обмена данными телеметрии и командами управления
+
+channels:
+
+  
+  # TELEMETRY SERVICE CHANNELS
+  
+  telemetry/data:
+    subscribe:
+      summary: Подписка TelemetryService на поток данных от устройств
+      description: >
+        Каждое устройство публикует данные телеметрии (температура, влажность, давление, заряд батареи)
+        в этот топик. TelemetryService сохраняет и агрегирует эти данные.
+      message:
+        name: TelemetryDataMessage
+        title: Данные телеметрии устройства
+        payload:
+          $ref: '#/components/schemas/TelemetryMessage'
+
+  telemetry/alerts:
+    publish:
+      summary: Публикация тревожных событий
+      description: >
+        TelemetryService отправляет события в случае выхода значений за допустимые пределы (например,
+        перегрев, обрыв связи, низкий заряд).
+      message:
+        name: TelemetryAlertMessage
+        title: Событие тревоги по данным телеметрии
+        payload:
+          $ref: '#/components/schemas/TelemetryAlertMessage'
+
+  #  CONTROL SERVICE CHANNELS
+  control/commands:
+    publish:
+      summary: Отправка команд устройствам
+      description: >
+        ControlService публикует команды управления для IoT-устройств (включить/выключить, изменить режим).
+        Устройства, подписанные на топик, исполняют команды.
+      message:
+        name: DeviceCommandMessage
+        title: Команда управления устройством
+        payload:
+          $ref: '#/components/schemas/DeviceCommandMessage'
+
+
+components:
+  schemas:
+    #TELEMETRY
+    
+    TelemetryMessage:
+      type: object
+      required: [deviceId, roomId, timestamp, dataType, value]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        roomId:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        dataType:
+          type: string
+          enum: [temperature, humidity, pressure, batteryLevel]
+        value:
+          type: number
+        unit:
+          type: string
+          example: °C
+
+
+    TelemetryAlertMessage:
+      type: object
+      required: [deviceId, alertType, value, timestamp]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        alertType:
+          type: string
+          enum: [overheat, sensorFailure, batteryLow]
+        value:
+          type: number
+        threshold:
+          type: number
+        timestamp:
+          type: string
+          format: date-time
+        severity:
+          type: string
+          enum: [info, warning, critical]
+        message:
+          type: string
+
+    #CONTROL
+    DeviceCommandMessage:
+      type: object
+      required: [commandId, deviceId, action, timestamp]
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [turn_on, turn_off, open, close, set_temperature]
+        parameters:
+          type: object
+          additionalProperties: true
+        timestamp:
+          type: string
+          format: date-time
+        requestedBy:
+          type: string
+          format: uuid
+
+

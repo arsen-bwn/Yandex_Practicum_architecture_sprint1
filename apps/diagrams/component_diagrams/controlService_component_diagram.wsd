@@ -8,7 +8,6 @@ Container_Ext(apiGateway, "API Gateway", "Маршрутизация польз�
 System_Ext(partnerDevices, "Partner IoT Devices", "Физические устройства", "MQTT / HTTPS")
 ContainerQueue(messageBroker, "Message Broker", "Передача команд и статусов устройств", "Kafka/RabbitMQ")
 
-'Control Service
 Container_Boundary(controlService, "Control Service") {
     Component(controlController, "ControlController", "API для приёма и управления командами пользователей")
     Component(commandExecutor, "CommandExecutor", "Отправляет команды на устройства через брокер или Partner API")
